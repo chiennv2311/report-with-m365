@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard Tuyển sinh | Tân Thời Đại</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img class="logo" src="assets/ttd-logo-ngang-trang.png" alt="Hệ thống Giáo dục Tân Thời Đại">
+    <div class="top-title">Dashboard Tuyển sinh</div>
+    <div class="top-user" id="userBox" hidden>
+      <span id="userName"></span>
+      <button class="btn-ghost" id="btnRefresh" title="Đọc lại số mới nhất từ Sheet">Làm mới</button>
+      <button class="btn-ghost" id="btnLogout">Đăng xuất</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="ts" class="on">Báo cáo tuyển sinh</button>
+    <button data-tab="call">Call center</button>
+    <button data-tab="fp">Fanpages</button>
+    <button data-tab="lk">Số lũy kế CRM</button>
+  </nav>
+</header>
+
+<main>
+  <section id="login" class="login" hidden>
+    <div class="login-card">
+      <h1>Đăng nhập để xem số liệu</h1>
+      <p class="muted">Chỉ tài khoản Microsoft 365 (Outlook) của Tân Thời Đại hoặc tài khoản Google thuộc miền <b id="domainTxt">tanthoidai.edu.vn</b> được xem.</p>
+      <button class="btn-ms" id="btnMs" type="button">
+        <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+        Đăng nhập bằng Microsoft 365
+      </button>
+      <div class="or"><span>hoặc</span></div>
+      <div id="gBtn" class="g-btn"></div>
+      <p class="msg" id="loginMsg" role="alert"></p>
+    </div>
+  </section>
+
+  <div id="loading" class="loading" hidden><div class="spin"></div><span id="loadingTxt">Đang tải số liệu…</span></div>
+
+  <section id="app" hidden>
+    <div class="meta" id="meta"></div>
+    <div class="tab-pane" id="pane-ts"></div>
+    <div class="tab-pane" id="pane-call" hidden></div>
+    <div class="tab-pane" id="pane-fp" hidden></div>
+    <div class="tab-pane" id="pane-lk" hidden></div>
+  </section>
+</main>
+
+<footer class="foot">Hệ thống Giáo dục Tân Thời Đại · Phòng Marketing Tuyển sinh · Số liệu nội bộ, không chia sẻ ra ngoài</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
