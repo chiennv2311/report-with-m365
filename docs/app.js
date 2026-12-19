@@ -107,7 +107,7 @@
     loadScript('https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js').then(function () {
       state.msal = new msal.PublicClientApplication({
         auth: { clientId: cfg.msClientId, authority: 'https://login.microsoftonline.com/' + cfg.msTenantId,
-          redirectUri: location.origin + '/auth.html' },
+          redirectUri: location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html' },
         cache: { cacheLocation: 'sessionStorage' }
       });
     }).catch(function () { btn.disabled = true; });
