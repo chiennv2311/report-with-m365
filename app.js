@@ -105,15 +105,15 @@
   function initMicrosoft(cfg) {
     var btn = $('btnMs');
     if (!cfg.msClientId || !cfg.msTenantId) { btn.disabled = true; btn.title = 'Đăng nhập Microsoft 365 chưa bật'; return; }
-    loadScript('https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js').then(function () {
+    loadScript('assets/msal-browser.min.js').then(function () {
       state.msal = new msal.PublicClientApplication({
         auth: { clientId: cfg.msClientId, authority: 'https://login.microsoftonline.com/' + cfg.msTenantId,
           redirectUri: location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html' },
         cache: { cacheLocation: 'sessionStorage' }
       });
-    }).catch(function () { btn.disabled = true; });
+    }).catch(function () { setMsg('Chưa tải được phần đăng nhập Microsoft, anh/chị tải lại trang giúp.'); });
     btn.addEventListener('click', function () {
-      if (!state.msal) return;
+      if (!state.msal) { setMsg('Đang chuẩn bị đăng nhập, anh/chị bấm lại sau vài giây.'); return; }
       setMsg('');
       state.msal.loginPopup({ scopes: ['User.Read'], prompt: 'select_account' }).then(function (res) {
         return state.msal.acquireTokenSilent({ scopes: ['User.Read'], account: res.account })
