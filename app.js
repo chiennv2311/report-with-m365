@@ -55,6 +55,7 @@
       show('loading', false);
       if (!r.ok) {
         if (r.error === 'unauthorized') { logout(true); setMsg(ERR.expired); return; }
+        if (r.detail && window.console) console.warn('Máy chủ số liệu:', r.detail);
         throw new Error(r.error);
       }
       state.user = r.user; state.data = r.data;
