@@ -35,13 +35,13 @@
   <section id="login" class="login" hidden>
     <div class="login-card">
       <h1>Đăng nhập để xem số liệu</h1>
-      <p class="muted">Chỉ tài khoản Microsoft 365 (Outlook) của Tân Thời Đại hoặc tài khoản Google thuộc miền <b id="domainTxt">tanthoidai.edu.vn</b> được xem.</p>
+      <p class="muted">Chỉ tài khoản Microsoft 365 (Outlook) của Tân Thời Đại, đuôi <b id="domainTxt">tanthoidai.edu.vn</b>, được xem.</p>
       <button class="btn-ms" id="btnMs" type="button">
         <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
         Đăng nhập bằng Microsoft 365
       </button>
-      <div class="or"><span>hoặc</span></div>
-      <div id="gBtn" class="g-btn"></div>
+      <div class="or" id="gOr" hidden><span>hoặc</span></div>
+      <div id="gBtn" class="g-btn" hidden></div>
       <p class="msg" id="loginMsg" role="alert"></p>
     </div>
   </section>

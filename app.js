@@ -91,7 +91,8 @@
     return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.async = true; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   }
   function initGoogle(cfg) {
-    if (!cfg.googleClientId) { $('gBtn').innerHTML = '<span class="muted">Đăng nhập Google chưa bật.</span>'; return; }
+    if (!cfg.googleClientId) return;          // không khai GOOGLE_CLIENT_ID → chỉ đăng nhập Microsoft 365
+    show('gOr', true); show('gBtn', true);
     loadScript('https://accounts.google.com/gsi/client').then(function () {
       var domain = (cfg.domains || 'tanthoidai.edu.vn').split(',')[0].trim();
       google.accounts.id.initialize({
