@@ -227,6 +227,21 @@
     });
   }
 
+  function todayBlock(d) {
+    var t = d.dataToday; if (!t) return '';
+    var base = (d.ts.dataBySource.sources || []).slice();
+    (t.sources || []).forEach(function (x) { if (base.indexOf(x) < 0) base.push(x); });
+    var keys = ['AK', 'OP', 'NX', 'TD', 'TH', 'THCS'], names = ['MN AK', 'MN OP', 'MN NX', 'MN TĐ', 'Tiểu học', 'THCS'];
+    if (t.bySchool.KHAC) { keys.push('KHAC'); names.push('Chưa gán cơ sở'); }
+    var tb = sourceTable({ sources: base, bySchool: t.bySchool }, keys, names, 'Toàn hệ thống');
+    var p = String(t.date || '').split('-'), dd = p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '';
+    var up = String(d.meta.crmUpdated || ''), upTxt = up ? up.slice(11, 16) + ' ngày ' + up.slice(8, 10) + '/' + up.slice(5, 7) : '';
+    return '<h2 class="sec">Data hôm nay ' + esc(dd) + '</h2><div class="card">' + tb.html +
+      '<p class="note">Khách tạo mới trên CRM trong ngày, chia theo nguồn như bảng Data theo nguồn ở từng khối' +
+      (upTxt ? ', tính đến lần cập nhật CRM lúc ' + esc(upTxt) : '') + '. Quảng cáo = Quảng cáo + Fanpage cơ sở + Fanpage hệ thống.</p>' +
+      (t.total ? '' : '<p class="insight">Chưa có data mới trong ngày.</p>') + '</div>';
+  }
+
   function renderTS(d, R) {
     var ts = d.ts, m = d.meta;
     var by = {}; ts.schools.forEach(function (s) { by[s.key] = s; });
@@ -240,6 +255,9 @@
     var lyNote = '<p class="note">* Cùng kỳ ước tính = số cả tháng ' + lyLabel + ' × ' + pct(m.day, m.daysInMonth) + ' (tỷ lệ ngày đã qua). % KPI tô xanh khi bằng hoặc vượt tiến độ thời gian.</p>';
     var fc = function (v) { return n(v / R); };
     var h = '';
+
+    // DATA HÔM NAY (trước các khối)
+    h += todayBlock(d);
 
     // I. MẦM NON
     h += '<h2 class="sec">I. Khối mầm non</h2>';
