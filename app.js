@@ -42,7 +42,7 @@
       .then(function (r) { return r.json(); });
   }
   var ERR = {
-    not_allowed: 'Tài khoản này không thuộc Tân Thời Đại nên chưa được xem số liệu.',
+    not_allowed: 'Tài khoản này chưa được cấp quyền xem số liệu. Vui lòng liên hệ phòng Marketing Tuyển sinh.',
     invalid_token: 'Đăng nhập chưa hợp lệ, anh/chị vui lòng thử lại.',
     expired: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
     not_configured: 'Trang đang được cấu hình đăng nhập, vui lòng quay lại sau.',
@@ -93,11 +93,11 @@
   }
   function initGoogle(cfg) {
     if (!cfg.googleClientId) return;          // không khai GOOGLE_CLIENT_ID → chỉ đăng nhập Microsoft 365
-    show('gOr', true); show('gBtn', true);
+    show('gOr', true); show('gBtn', true); show('gHint', true);
     loadScript('https://accounts.google.com/gsi/client').then(function () {
-      var domain = (cfg.domains || 'tanthoidai.edu.vn').split(',')[0].trim();
+      // Không giới hạn hd: Gmail cá nhân của lãnh đạo được cấp quyền ở sheet danh sách (máy chủ kiểm).
       google.accounts.id.initialize({
-        client_id: cfg.googleClientId, hd: domain, auto_select: false, cancel_on_tap_outside: true,
+        client_id: cfg.googleClientId, auto_select: false, cancel_on_tap_outside: true,
         callback: function (resp) { onLogin('google', resp.credential); }
       });
       google.accounts.id.renderButton($('gBtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'vi', width: 320 });
@@ -130,13 +130,13 @@
     var R = m.day / m.daysInMonth;
     $('meta').innerHTML = 'Số liệu tháng <b>' + m.month + '/' + m.year + '</b> tính đến <b>' + esc(m.reportDate) +
       '</b> · đã qua ' + pct(m.day, m.daysInMonth) + ' thời gian tháng · CRM cập nhật ' + esc(m.crmUpdated);
-    renderTS(d, R); renderCall(d); renderFP(d); renderLK(d);
+    renderTS(d, R); renderCall(d); renderFP(d); renderLK(d); renderDocs(d);
     switchTab(state.tab);
   }
   function switchTab(t) {
     state.tab = t;
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
-    ['ts', 'call', 'fp', 'lk'].forEach(function (k) { show('pane-' + k, k === t); });
+    ['ts', 'call', 'fp', 'lk', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
     try { history.replaceState(null, '', '#' + t); } catch (e) { }
   }
 
@@ -484,12 +484,57 @@
     bindChart('chData'); bindChart('chGD');
   }
 
+
+  /* ---------- Tab 5: Tài liệu ---------- */
+  var DOC_KIND = { drive: 'Google Drive', onedrive: 'OneDrive', sheet: 'Google Sheets', doc: 'Google Docs', slide: 'Google Slides',
+    form: 'Google Forms', video: 'YouTube', canva: 'Canva', web: 'Trang web' };
+  var FOLDER_SVG = '<svg class="fd-ic" viewBox="0 0 48 40" aria-hidden="true"><path d="M4 6a4 4 0 0 1 4-4h11l5 5h16a4 4 0 0 1 4 4v3H4z" fill="#e0b400"/>' +
+    '<path d="M2 14a3 3 0 0 1 3-3h38a3 3 0 0 1 3 3l-2 20a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#f7d107"/></svg>';
+  function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : '#'; }
+  function docCard(it) {
+    return '<a class="doc" href="' + esc(safeUrl(it.url)) + '" target="_blank" rel="noopener noreferrer">' + FOLDER_SVG +
+      '<span class="doc-t"><b>' + esc(it.name) + '</b><small>' + esc(DOC_KIND[it.kind] || 'Liên kết') +
+      (it.note ? ' · ' + esc(it.note) : '') + '</small></span></a>';
+  }
+  function docMatch(it, q) { return !q || (it.name + ' ' + (it.note || '')).toLowerCase().indexOf(q) >= 0; }
+  function docFolder(f, q, depth) {
+    var items = f.items.filter(function (it) { return docMatch(it, q) || (f.name.toLowerCase().indexOf(q) >= 0 && q); });
+    var subs = f.folders.map(function (x) { return docFolder(x, q, depth + 1); }).filter(Boolean);
+    if (!items.length && !subs.length) return '';
+    var n = items.length + subs.reduce(function (a, x) { return a + x.n; }, 0);
+    var html = '<details class="fd" open><summary>' + FOLDER_SVG + '<span>' + esc(f.name) + '</span><em>' + n + ' mục</em></summary>' +
+      '<div class="fd-in">' + (items.length ? '<div class="doc-grid">' + items.map(docCard).join('') + '</div>' : '') +
+      subs.map(function (x) { return x.h; }).join('') + '</div></details>';
+    return depth ? { h: html, n: n } : html;
+  }
+  function renderDocs(d) {
+    var docs = d.docs || { folders: [], items: [], total: 0 };
+    var st = state.docQ || '';
+    var h = '<h2 class="sec">Tài liệu tuyển sinh</h2>' +
+      '<div class="doc-bar"><input id="docQ" type="search" placeholder="Tìm tài liệu…" value="' + esc(st) + '">' +
+      '<span class="muted">' + docs.total + ' tài liệu · tự cập nhật từ danh sách tài liệu của phòng Marketing</span></div><div id="docList"></div>';
+    $('pane-docs').innerHTML = h;
+    function draw() {
+      var q = (state.docQ || '').trim().toLowerCase();
+      var root = { name: '', items: docs.items || [], folders: docs.folders || [] };
+      var out = '';
+      if (root.items.length) {
+        var top = root.items.filter(function (it) { return docMatch(it, q); });
+        if (top.length) out += '<div class="doc-grid">' + top.map(docCard).join('') + '</div>';
+      }
+      root.folders.forEach(function (f) { var x = docFolder(f, q, 1); if (x) out += x.h; });
+      $('docList').innerHTML = out || '<p class="muted">' + (docs.total ? 'Không có tài liệu khớp từ khóa.' : 'Chưa có tài liệu nào.') + '</p>';
+    }
+    $('docQ').oninput = function () { state.docQ = this.value; draw(); };
+    draw();
+  }
+
   /* ---------------- khởi động ---------------- */
   function boot() {
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); window.scrollTo(0, 0); }; });
     $('btnLogout').onclick = function () { logout(false); };
     $('btnRefresh').onclick = function () { loadData(true); };
-    var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk'].indexOf(h) >= 0) state.tab = h;
+    var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk', 'docs'].indexOf(h) >= 0) state.tab = h;
     if (!API || /APPS_SCRIPT/.test(API)) { show('login', true); setMsg('Trang chưa được nối với máy chủ số liệu.'); return; }
     try { state.session = localStorage.getItem(SKEY); } catch (e) { }
     show('login', !state.session);
