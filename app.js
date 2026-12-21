@@ -137,6 +137,7 @@
     state.tab = t;
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     ['ts', 'call', 'fp', 'lk', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
+    show('meta', t !== 'docs');
     try { history.replaceState(null, '', '#' + t); } catch (e) { }
   }
 
