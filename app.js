@@ -130,14 +130,14 @@
     var R = m.day / m.daysInMonth;
     $('meta').innerHTML = 'Số liệu tháng <b>' + m.month + '/' + m.year + '</b> tính đến <b>' + esc(m.reportDate) +
       '</b> · đã qua ' + pct(m.day, m.daysInMonth) + ' thời gian tháng · CRM cập nhật ' + esc(m.crmUpdated);
-    renderTS(d, R); renderCall(d); renderFP(d); renderLK(d); renderDocs(d);
+    renderTS(d, R); renderCall(d); renderFP(d); renderLK(d); renderC90(d); renderDocs(d);
     switchTab(state.tab);
   }
   function switchTab(t) {
     state.tab = t;
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
-    ['ts', 'call', 'fp', 'lk', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
-    show('meta', t !== 'docs');
+    ['ts', 'call', 'fp', 'lk', 'c90', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
+    show('meta', t !== 'docs' && t !== 'c90');
     try { history.replaceState(null, '', '#' + t); } catch (e) { }
   }
 
@@ -508,7 +508,51 @@
   }
 
 
-  /* ---------- Tab 5: Tài liệu ---------- */
+  /* ---------- Tab: Chiến dịch 90 ngày ---------- */
+  /** Biểu đồ cột theo hạng mục (1 chỉ số): items = [{name, v}], fmt = cách ghi số trên cột. */
+  function catChart(id, items, label, fmt) {
+    var W = 560, H = 260, pb = 30, pt = 26, max = Math.max.apply(null, items.map(function (x) { return x.v; })) || 1;
+    var bw = W / items.length, w = Math.min(48, bw * 0.62), base = H - pb, g = '';
+    items.forEach(function (x, i) {
+      var h = (base - pt) * x.v / max, cx = i * bw + bw / 2, r = Math.min(4, h), l = cx - w / 2, t = base - h;
+      g += '<path d="M' + l + ' ' + base + 'V' + (t + r) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + base + 'z" fill="#2d307f"/>' +
+        '<text x="' + cx + '" y="' + (t - 7) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1d3a">' + fmt(x.v) + '</text>' +
+        '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="#5b6080">' + esc(x.name) + '</text>' +
+        '<rect class="hit" data-t="' + esc(x.name + ': ' + fmt(x.v) + ' ' + label) + '" x="' + i * bw + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>';
+    });
+    g += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#b9bedb"/>';
+    return '<div class="chart" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + ' theo đơn vị">' + g + '</svg><div class="tip"></div></div>';
+  }
+  function dmy(s) { var p = String(s || '').split('/'); return p.length === 3 ? Date.UTC(+p[2], p[1] - 1, +p[0]) : NaN; }
+  function renderC90(d) {
+    var c = d.c90, h = '<h2 class="sec">Chiến dịch 90 ngày</h2>';
+    if (!c || !c.units.length) {
+      $('pane-c90').innerHTML = h + '<div class="card"><p class="muted">Chưa đọc được số liệu chiến dịch. Bấm "Làm mới" để đọc lại từ Sheet.</p></div>';
+      return;
+    }
+    var f1 = function (v) { return v.toFixed(1).replace('.', ','); };
+    var ratio = function (u) { return u.staff ? u.posts / u.staff : 0; };
+    var tot = { name: 'Toàn hệ thống', posts: sum(c.units, function (u) { return u.posts; }), staff: sum(c.units, function (u) { return u.staff; }) };
+    var a = dmy(c.from), b = dmy(c.to), now = dmy(d.meta.reportDate), all = (b - a) / 864e5 + 1, past = Math.max(0, Math.min(all, (now - a) / 864e5 + 1));
+    h += '<p class="meta">Bài truyền thông của CBGVNV từ <b>' + esc(c.from) + '</b> đến <b>' + esc(c.to) + '</b>' +
+      (all > 0 ? ' · đã qua <b>' + n(past) + '/' + n(all) + '</b> ngày' : '') + (c.updated ? ' · cập nhật ' + esc(c.updated) : '') + '</p>';
+    if (c.error) h += '<div class="card"><p class="s-bad">Một số ô trong Sheet đang báo lỗi, số liệu dưới đây có thể chưa đủ.</p></div>';
+    h += '<div class="card"><h3 class="sub">1. Kết quả theo đơn vị</h3>' +
+      table(['Đơn vị', 'Số bài viết', 'Tỷ trọng', 'Số người đăng bài', 'Số bài/người'], c.units.concat([tot]).map(function (u) {
+        return { cls: u === tot ? 'tot' : '', cells: [cell(esc(u.name)), cell(z(u.posts)), cell(pct(u.posts, tot.posts)), cell(z(u.staff)), cell(u.staff ? f1(ratio(u)) : '–')] };
+      })) + '<p class="note">Số người đăng bài đếm theo tên ghi trong Sheet; một người ghi tên nhiều kiểu sẽ bị đếm nhiều lần.</p></div>';
+    h += '<div class="grid2"><div class="card"><h3 class="sub">2. Số bài viết theo đơn vị</h3>' +
+      catChart('chC90a', c.units.map(function (u) { return { name: u.name, v: u.posts }; }), 'bài viết', n) +
+      '</div><div class="card"><h3 class="sub">3. Số bài/người theo đơn vị</h3>' +
+      catChart('chC90b', c.units.map(function (u) { return { name: u.name, v: ratio(u) }; }), 'bài/người', f1) + '</div></div>';
+    if (c.top.length) h += '<div class="card"><h3 class="sub">4. Cá nhân nhiều bài nhất của các đơn vị</h3>' +
+      table(['Họ tên', 'Đơn vị', 'Số bài viết'], c.top.map(function (t) { return { cells: [cell(esc(t.name)), cell(esc(t.unit)), cell(n(t.posts))] }; })) +
+      '<p class="note">Mỗi đơn vị lấy 1 người nhiều bài nhất, hiển thị ' + c.top.length + ' người cao nhất.</p></div>';
+    $('pane-c90').innerHTML = h;
+    bindChart('chC90a'); bindChart('chC90b');
+  }
+
+  /* ---------- Tab: Tài liệu ---------- */
   var DOC_KIND = { drive: 'Google Drive', onedrive: 'OneDrive', sheet: 'Google Sheets', doc: 'Google Docs', slide: 'Google Slides',
     form: 'Google Forms', video: 'YouTube', canva: 'Canva', web: 'Trang web' };
   var FOLDER_SVG = '<svg class="fd-ic" viewBox="0 0 48 40" aria-hidden="true"><path d="M4 6a4 4 0 0 1 4-4h11l5 5h16a4 4 0 0 1 4 4v3H4z" fill="#e0b400"/>' +
@@ -557,7 +601,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); window.scrollTo(0, 0); }; });
     $('btnLogout').onclick = function () { logout(false); };
     $('btnRefresh').onclick = function () { loadData(true); };
-    var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk', 'docs'].indexOf(h) >= 0) state.tab = h;
+    var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk', 'c90', 'docs'].indexOf(h) >= 0) state.tab = h;
     if (!API || /APPS_SCRIPT/.test(API)) { show('login', true); setMsg('Trang chưa được nối với máy chủ số liệu.'); return; }
     try { state.session = localStorage.getItem(SKEY); } catch (e) { }
     show('login', !state.session);
