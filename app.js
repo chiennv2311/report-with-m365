@@ -223,7 +223,9 @@
   function costRows(list, dataSrc, gdSrc) {
     return list.map(function (s) {
       var dq = s._dq, gq = s._gq;
-      return { cls: s._cls, cells: [cell(esc(s.name)), cell(money(s.cost)), cell(money(s.costVat)), cell(z(dq)), cell(dq ? n(s.cost / dq) : '–'), cell(z(gq)), cell(gq ? n(s.cost / gq) : '–')] };
+      var left = Math.round(((s.budgetVat || 0) - (s.costVat || 0)) * 100) / 100;   // còn dư = ngân sách gồm VAT - đã chi gồm VAT (như cột "Số tiền còn dư" trong Sheet)
+      var leftTxt = !s.budgetVat ? '–' : (left < 0 ? '<span class="s-bad">' + n(left) + '</span>' : n(left));
+      return { cls: s._cls, cells: [cell(esc(s.name)), cell(money(s.budgetVat)), cell(money(s.cost)), cell(money(s.costVat)), cell(leftTxt), cell(z(dq)), cell(dq ? n(s.cost / dq) : '–'), cell(z(gq)), cell(gq ? n(s.cost / gq) : '–')] };
     });
   }
 
@@ -275,10 +277,10 @@
     h += '<div class="card"><h3 class="sub">4. Ghi danh theo nguồn</h3>' + (gs.total ? gs.html : '<p class="muted">Chưa có ghi danh trong tháng.</p>') + '</div>';
     h += '<div class="card"><h3 class="sub">5. Chất lượng data tháng theo trạng thái CRM</h3>' + statusTable(ts.status.bySchool, MN, mnNames, 'Cộng MN') +
       '<p class="note">Đang chăm sóc = Mới + Tiềm năng + Cần theo tiếp + Cần ưu tiên. KNM = không nghe máy. % bị loại = (Sai số + Hết nhu cầu + Không tiềm năng) / Tổng.</p></div>';
-    var mnC = { name: 'Cộng MN', _cls: 'tot', cost: mnTot.cost, costVat: mnTot.costVat, _dq: sum(mn, function (s) { return s._dq; }), _gq: sum(mn, function (s) { return s._gq; }) };
+    var mnC = { name: 'Cộng MN', _cls: 'tot', cost: mnTot.cost, costVat: mnTot.costVat, budgetVat: mnTot.budgetVat, _dq: sum(mn, function (s) { return s._dq; }), _gq: sum(mn, function (s) { return s._gq; }) };
     h += '<div class="card"><h3 class="sub">6. Chi phí quảng cáo</h3>' +
-      table(['Cơ sở', 'Chi QC (chưa VAT)', 'Gồm VAT', 'Data quảng cáo', 'Chi/1 data', 'Ghi danh quảng cáo', 'Chi/1 ghi danh'], costRows(mn.concat([mnC]))) +
-      '<p class="note">Đơn vị VNĐ. Chi phí/1 data và /1 ghi danh tính trên số chưa VAT và data, ghi danh nguồn Quảng cáo (đã gộp fanpage). Chi phí chiến dịch định vị không tính vào đây.</p></div>';
+      table(['Cơ sở', 'Ngân sách (gồm VAT)', 'Chi QC (chưa VAT)', 'Chi QC (gồm VAT)', 'Số tiền còn dư', 'Data quảng cáo', 'Chi/1 data', 'Ghi danh quảng cáo', 'Chi/1 ghi danh'], costRows(mn.concat([mnC]))) +
+      '<p class="note">Đơn vị VNĐ. Số tiền còn dư = Ngân sách − Chi QC, đều gồm VAT; số đỏ là đã chi vượt ngân sách. Chi phí/1 data và /1 ghi danh tính trên số chưa VAT và data, ghi danh nguồn Quảng cáo (đã gộp fanpage). Chi phí chiến dịch định vị không tính vào đây.</p></div>';
 
     // II, III. TIỂU HỌC, THCS
     [['TH', 'II. Tiểu học'], ['THCS', 'III. Trung học cơ sở']].forEach(function (x) {
