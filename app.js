@@ -220,6 +220,7 @@
     return table(head, rows);
   }
 
+  var COST_HEAD = ['Cơ sở', 'Ngân sách (gồm VAT)', 'Chi QC (chưa VAT)', 'Chi QC (gồm VAT)', 'Số tiền còn dư', 'Data quảng cáo', 'Chi/1 data', 'Ghi danh quảng cáo', 'Chi/1 ghi danh'];
   function costRows(list, dataSrc, gdSrc) {
     return list.map(function (s) {
       var dq = s._dq, gq = s._gq;
@@ -279,7 +280,7 @@
       '<p class="note">Đang chăm sóc = Mới + Tiềm năng + Cần theo tiếp + Cần ưu tiên. KNM = không nghe máy. % bị loại = (Sai số + Hết nhu cầu + Không tiềm năng) / Tổng.</p></div>';
     var mnC = { name: 'Cộng MN', _cls: 'tot', cost: mnTot.cost, costVat: mnTot.costVat, budgetVat: mnTot.budgetVat, _dq: sum(mn, function (s) { return s._dq; }), _gq: sum(mn, function (s) { return s._gq; }) };
     h += '<div class="card"><h3 class="sub">6. Chi phí quảng cáo</h3>' +
-      table(['Cơ sở', 'Ngân sách (gồm VAT)', 'Chi QC (chưa VAT)', 'Chi QC (gồm VAT)', 'Số tiền còn dư', 'Data quảng cáo', 'Chi/1 data', 'Ghi danh quảng cáo', 'Chi/1 ghi danh'], costRows(mn.concat([mnC]))) +
+      table(COST_HEAD, costRows(mn.concat([mnC]))) +
       '<p class="note">Đơn vị VNĐ. Số tiền còn dư = Ngân sách − Chi QC, đều gồm VAT; số đỏ là đã chi vượt ngân sách. Chi phí/1 data và /1 ghi danh tính trên số chưa VAT và data, ghi danh nguồn Quảng cáo (đã gộp fanpage). Chi phí chiến dịch định vị không tính vào đây.</p></div>';
 
     // II, III. TIỂU HỌC, THCS
@@ -287,11 +288,12 @@
       var s = by[x[0]];
       h += '<h2 class="sec">' + x[1] + '</h2>';
       h += '<div class="card"><h3 class="sub">Chỉ số chính</h3>' + table(KPI_HEAD, kpiRows([s], R).map(function (r) { r.cells[10] = cell('–'); r.cells[11] = cell('–'); return r; })) +
-        table(['Cơ sở', 'Sĩ số cuối tháng trước', 'Sĩ số hiện tại', 'Tăng/giảm', 'Đã đóng tiền', 'Chi QC (chưa VAT)', 'Data quảng cáo', 'Chi/1 data', 'Ghi danh quảng cáo', 'Chi/1 ghi danh'], [{
-          cells: [cell(esc(s.name)), cell(n(s.ssPrev)), cell(n(s.ssNow)), cell((s.ssNow - s.ssPrev > 0 ? '+' : '') + n(s.ssNow - s.ssPrev)), cell(n(s.paid)),
-            cell(money(s.cost)), cell(z(s._dq)), cell(s._dq ? n(s.cost / s._dq) : '–'), cell(z(s._gq)), cell(s._gq ? n(s.cost / s._gq) : '–')]
+        table(['Cơ sở', 'Sĩ số cuối tháng trước', 'Sĩ số hiện tại', 'Tăng/giảm', 'Đã đóng tiền'], [{
+          cells: [cell(esc(s.name)), cell(n(s.ssPrev)), cell(n(s.ssNow)), cell((s.ssNow - s.ssPrev > 0 ? '+' : '') + n(s.ssNow - s.ssPrev)), cell(n(s.paid))]
         }]) +
         '<p class="insight">Data <b>' + n(s.data) + '/' + n(s.kpiData) + '</b> (' + pct(s.data, s.kpiData) + '), cuối tháng ước khoảng <b>' + fc(s.data) + '</b>. Ghi danh <b>' + n(s.gd) + '/' + n(s.kpiGD) + '</b>.</p></div>';
+      h += '<div class="card"><h3 class="sub">Chi phí quảng cáo</h3>' + table(COST_HEAD, costRows([s])) +
+        '<p class="note">Đơn vị VNĐ. Số tiền còn dư = Ngân sách − Chi QC, đều gồm VAT; số đỏ là đã chi vượt ngân sách. Chi phí/1 data và /1 ghi danh tính trên số chưa VAT.</p></div>';
       if (x[0] === 'TH' && ts.thSources) {
         var t = ts.thSources, inn = t.internal || {};
         var inSum = sum(MN, function (k) { return inn[k]; });
