@@ -267,6 +267,38 @@
       (t.total ? '' : '<p class="insight">Chưa có data mới trong ngày.</p>') + '</div>';
   }
 
+  /** Biểu đồ cột đôi: thực hiện (đậm) cạnh KPI (nhạt) cho từng cơ sở, kèm vạch tiến độ cần đạt theo ngày. */
+  function kpiChart(id, items, label, R) {
+    var W = 560, H = 270, pb = 30, pt = 34, base = H - pb, g = '';
+    var max = Math.max.apply(null, items.map(function (x) { return Math.max(x.v, x.k); })) || 1;
+    var bw = W / items.length, w = Math.min(40, bw * 0.3), gap = 6, sc = function (v) { return (base - pt) * v / max; };
+    var bar = function (l, v, fill) {
+      var h = sc(v), r = Math.min(4, h), t = base - h;
+      return h > 0 ? '<path d="M' + l + ' ' + base + 'V' + (t + r) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + base + 'z" fill="' + fill + '"/>' : '';
+    };
+    items.forEach(function (x, i) {
+      var cx = i * bw + bw / 2, l1 = cx - w - gap / 2, l2 = cx + gap / 2;
+      var p = x.k ? x.v / x.k : 0, ok = x.k && p >= R;
+      g += bar(l1, x.v, '#2d307f') + bar(l2, x.k, '#c9cdea');
+      g += '<text x="' + (l1 + w / 2) + '" y="' + (base - sc(x.v) - 6) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1d3a">' + n(x.v) + '</text>';
+      g += '<text x="' + (l2 + w / 2) + '" y="' + (base - sc(x.k) - 6) + '" text-anchor="middle" font-size="12" fill="#5b6080">' + n(x.k) + '</text>';
+      if (x.k) {   // vạch đỏ: mức cần đạt tới hôm nay = KPI × tỷ lệ ngày đã qua
+        var ty = base - sc(x.k * R);
+        g += '<line x1="' + (l1 - 4) + '" x2="' + (l1 + w + 4) + '" y1="' + ty + '" y2="' + ty + '" stroke="#d91d2a" stroke-width="2" stroke-dasharray="4 3"/>';
+      }
+      g += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1a1d3a">' + esc(x.name) +
+        (x.k ? ' <tspan fill="' + (ok ? '#15803d' : '#d91d2a') + '">' + pct(x.v, x.k, 0) + '</tspan>' : '') + '</text>';
+      g += '<rect class="hit" data-t="' + esc(x.name + ': ' + n(x.v) + '/' + n(x.k) + ' ' + label + (x.k ? ' (' + pct(x.v, x.k) + '), cần đạt hôm nay khoảng ' + n(Math.round(x.k * R)) : '')) +
+        '" x="' + i * bw + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>';
+    });
+    g += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#b9bedb"/>';
+    return '<div class="chart" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + ' so với KPI theo cơ sở">' + g + '</svg><div class="tip"></div></div>';
+  }
+  function kpiLegend(what) {
+    return '<div class="lg"><span><i style="background:#2d307f"></i>' + what + ' tháng này</span><span><i style="background:#c9cdea"></i>KPI tháng</span>' +
+      '<span><i class="dash"></i>Mức cần đạt tới hôm nay</span></div>';
+  }
+
   function renderTS(d, R) {
     var ts = d.ts, m = d.meta;
     var by = {}; ts.schools.forEach(function (s) { by[s.key] = s; });
@@ -288,7 +320,11 @@
     h += '<h2 class="sec">I. Khối mầm non</h2>';
     h += '<div class="card"><h3 class="sub">1. Data, ghi danh, nhập học</h3>' + table(KPI_HEAD, kpiRows(mn.concat([mnTot]), R)) + lyNote +
       '<p class="insight">Data MN đạt <b>' + n(mnTot.data) + '/' + n(mnTot.kpiData) + '</b> (' + pct(mnTot.data, mnTot.kpiData) + ') khi tháng đã qua ' + pct(m.day, m.daysInMonth) +
-      '; giữ nhịp này cuối tháng khoảng <b>' + fc(mnTot.data) + '</b> data. Ghi danh <b>' + n(mnTot.gd) + '/' + n(mnTot.kpiGD) + '</b>, nhập học <b>' + n(mnTot.nhapHoc) + '/' + n(mnTot.kpiNH) + '</b>.</p></div>';
+      '; giữ nhịp này cuối tháng khoảng <b>' + fc(mnTot.data) + '</b> data. Ghi danh <b>' + n(mnTot.gd) + '/' + n(mnTot.kpiGD) + '</b>, nhập học <b>' + n(mnTot.nhapHoc) + '/' + n(mnTot.kpiNH) + '</b>.</p>' +
+      '<div class="ch2"><div><h4 class="ch-t">Data tháng này so với KPI</h4>' + kpiLegend('Data') +
+      kpiChart('chMnData', mn.map(function (s) { return { name: s.name, v: s.data, k: s.kpiData }; }), 'data', R) + '</div>' +
+      '<div><h4 class="ch-t">Ghi danh tháng này so với KPI</h4>' + kpiLegend('Ghi danh') +
+      kpiChart('chMnGD', mn.map(function (s) { return { name: s.name, v: s.gd, k: s.kpiGD }; }), 'ghi danh', R) + '</div></div></div>';
 
     h += '<div class="card"><h3 class="sub">2. Sĩ số và vận hành sau ghi danh</h3>' +
       table(['Cơ sở', 'Sĩ số cuối T' + (m.month === 1 ? 12 : m.month - 1), 'Sĩ số hiện tại', 'Tăng/giảm', 'Đã đóng tiền', 'Bảo lưu', 'Ghi danh chưa đi học', 'Thôi học trong tháng', 'Thăm quan trong tháng'], ssRows(mn.concat([mnTot]))) +
@@ -349,6 +385,7 @@
       ' so với cuối tháng trước); chi quảng cáo tuyển sinh <b>' + money(sysTot.cost) + 'đ</b> chưa VAT.</p>' +
       '<p class="note">Dự báo cuối tháng = số hiện tại / tỷ lệ ngày đã qua. Chi QC là quảng cáo tuyển sinh, không gồm chiến dịch định vị.</p></div>';
     $('pane-ts').innerHTML = h;
+    bindChart('chMnData'); bindChart('chMnGD');
   }
 
   /* ---------- Tab 2: Call center ---------- */

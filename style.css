@@ -124,3 +124,12 @@ table.t td.pos,table.t tr.tot td.pos,table.t tr:hover td.pos,table.t tr.tot:hove
 /* Đang cập nhật số ở nền */
 .upd{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:var(--navy);font-weight:600}
 .spin.sm{width:12px;height:12px;border-width:2px}
+
+/* Biểu đồ data, ghi danh so với KPI (dưới bảng 1) */
+.ch2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ch-t{margin:0 0 4px;font-size:14px;color:var(--navy)}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:0 0 6px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.lg i.dash{width:16px;height:0;border-top:2px dashed #d91d2a;border-radius:0}
+@media (max-width:760px){.ch2{grid-template-columns:1fr}}
