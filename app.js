@@ -172,22 +172,23 @@
     });
   }
 
-  function sourceTable(src, keys, names, withTotal, label) {
+  function sourceTable(src, keys, names, withTotal, label, hl) {
     var cols = src.sources.slice(0, 7), rest = src.sources.slice(7);
     var head = [label || 'Cơ sở'].concat(cols).concat(rest.length ? ['Nguồn khác'] : []).concat(['Tổng']);
     var tot = {}, grand = 0;
+    var pc = function (v) { return hl && v > 0 ? 'pos' : ''; };   // hl: tô nền ô lớn hơn 0
     var rows = keys.map(function (k, i) {
       var m = src.bySchool[k] || {}, rowSum = 0, cells = [cell(esc(names[i]))];
-      cols.forEach(function (c) { var v = m[c] || 0; rowSum += v; tot[c] = (tot[c] || 0) + v; cells.push(cell(z(v))); });
-      if (rest.length) { var o = sum(rest, function (c) { return m[c]; }); rowSum += o; tot._o = (tot._o || 0) + o; cells.push(cell(z(o))); }
-      grand += rowSum; cells.push(cell('<b>' + n(rowSum) + '</b>'));
+      cols.forEach(function (c) { var v = m[c] || 0; rowSum += v; tot[c] = (tot[c] || 0) + v; cells.push(cell(z(v), pc(v))); });
+      if (rest.length) { var o = sum(rest, function (c) { return m[c]; }); rowSum += o; tot._o = (tot._o || 0) + o; cells.push(cell(z(o), pc(o))); }
+      grand += rowSum; cells.push(cell('<b>' + n(rowSum) + '</b>', pc(rowSum)));
       return { cells: cells };
     });
     if (withTotal) {
       var tc = [cell(withTotal)];
-      cols.forEach(function (c) { tc.push(cell(n(tot[c] || 0) + ' <span class="muted">(' + pct(tot[c] || 0, grand, 0) + ')</span>')); });
-      if (rest.length) tc.push(cell(n(tot._o || 0) + ' <span class="muted">(' + pct(tot._o || 0, grand, 0) + ')</span>'));
-      tc.push(cell(n(grand)));
+      cols.forEach(function (c) { tc.push(cell(n(tot[c] || 0) + ' <span class="muted">(' + pct(tot[c] || 0, grand, 0) + ')</span>', pc(tot[c] || 0))); });
+      if (rest.length) tc.push(cell(n(tot._o || 0) + ' <span class="muted">(' + pct(tot._o || 0, grand, 0) + ')</span>', pc(tot._o || 0)));
+      tc.push(cell(n(grand), pc(grand)));
       rows.push({ cls: 'tot', cells: tc });
     }
     return { html: table(head, rows), total: grand, tot: tot };
@@ -236,7 +237,7 @@
     (t.sources || []).forEach(function (x) { if (base.indexOf(x) < 0) base.push(x); });
     var keys = ['AK', 'OP', 'NX', 'TD', 'TH', 'THCS'], names = ['MN AK', 'MN OP', 'MN NX', 'MN TĐ', 'Tiểu học', 'THCS'];
     if (t.bySchool.KHAC) { keys.push('KHAC'); names.push('Chưa gán cơ sở'); }
-    var tb = sourceTable({ sources: base, bySchool: t.bySchool }, keys, names, 'Toàn hệ thống');
+    var tb = sourceTable({ sources: base, bySchool: t.bySchool }, keys, names, 'Toàn hệ thống', null, true);
     var p = String(t.date || '').split('-'), dd = p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '';
     var up = String(d.meta.crmUpdated || ''), upTxt = up ? up.slice(11, 16) + ' ngày ' + up.slice(8, 10) + '/' + up.slice(5, 7) : '';
     return '<h2 class="sec">Data hôm nay ' + esc(dd) + '</h2><div class="card">' + tb.html +
