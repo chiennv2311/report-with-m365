@@ -49,6 +49,27 @@
     server_error: 'Máy chủ đang bận, vui lòng thử lại sau ít phút.'
   };
 
+  function hhmm(ms) { var t = new Date(ms); return ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
+
+  function applyData(r) {
+    state.user = r.user; state.data = r.data; state.builtAt = r.builtAt || 0;
+    $('userName').textContent = r.user.name + ' · ' + r.user.email;
+    show('userBox', true); show('tabs', true); show('login', false); show('app', true);
+    var y = window.scrollY || 0;
+    render();
+    if (y) window.scrollTo(0, y);
+  }
+
+  /* Máy chủ trả ngay bản số đang lưu; nếu bản đó đã cũ (quá 10 phút) thì đọc số mới ở nền rồi tự vẽ lại. */
+  function refreshInBackground() {
+    if (state.bgBusy) return;
+    state.bgBusy = true; if (state.data) render();
+    post({ action: 'data', session: state.session, refresh: true }).then(function (r) {
+      state.bgBusy = false;
+      if (r && r.ok) applyData(r); else if (state.data) render();
+    }).catch(function () { state.bgBusy = false; if (state.data) render(); });
+  }
+
   function loadData(refresh) {
     show('loading', true); $('loadingTxt').textContent = refresh ? 'Đang đọc lại số mới nhất…' : 'Đang tải số liệu…';
     return post({ action: 'data', session: state.session, refresh: !!refresh }).then(function (r) {
@@ -58,10 +79,8 @@
         if (r.detail && window.console) console.warn('Máy chủ số liệu:', r.detail);
         throw new Error(r.error);
       }
-      state.user = r.user; state.data = r.data;
-      $('userName').textContent = r.user.name + ' · ' + r.user.email;
-      show('userBox', true); show('tabs', true); show('login', false); show('app', true);
-      render();
+      applyData(r);
+      if (r.stale && !refresh) refreshInBackground();
     }).catch(function () {
       show('loading', false);
       if (!state.data) { show('login', true); setMsg('Chưa tải được số liệu, vui lòng thử lại.'); }
@@ -129,7 +148,9 @@
     var d = state.data, m = d.meta;
     var R = m.day / m.daysInMonth;
     $('meta').innerHTML = 'Số liệu tháng <b>' + m.month + '/' + m.year + '</b> tính đến <b>' + esc(m.reportDate) +
-      '</b> · đã qua ' + pct(m.day, m.daysInMonth) + ' thời gian tháng · CRM cập nhật ' + esc(m.crmUpdated);
+      '</b> · đã qua ' + pct(m.day, m.daysInMonth) + ' thời gian tháng · CRM cập nhật ' + esc(m.crmUpdated) +
+      (state.builtAt ? ' · trang đọc số lúc ' + hhmm(state.builtAt) : '') +
+      (state.bgBusy ? ' <span class="upd"><span class="spin sm"></span>Đang cập nhật số mới…</span>' : '');
     renderTS(d, R); renderCall(d); renderFP(d); renderLK(d); renderC90(d); renderDocs(d);
     switchTab(state.tab);
   }

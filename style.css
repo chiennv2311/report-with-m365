@@ -120,3 +120,7 @@ td.left{text-align:left}
 
 /* Ô có số lớn hơn 0 (bảng Data hôm nay) */
 table.t td.pos,table.t tr.tot td.pos,table.t tr:hover td.pos,table.t tr.tot:hover td.pos{background:#dff3e4;color:#14532d;font-weight:700}
+
+/* Đang cập nhật số ở nền */
+.upd{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:var(--navy);font-weight:600}
+.spin.sm{width:12px;height:12px;border-width:2px}
