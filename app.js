@@ -462,7 +462,17 @@
       table(['Fanpage', 'Bài đăng', 'KPI bài', '% KPI bài', 'Follow hiện có', 'Tăng follow', 'KPI follow mới', '% KPI follow', 'Tương tác', 'Tương tác/bài', 'Cảm xúc', 'Bình luận', 'Chia sẻ'], rows) +
       '<p class="note">Cập nhật ' + esc(f.updated) + '. Tăng follow so với cuối tháng trước. Tương tác = cảm xúc + bình luận + chia sẻ.</p>' +
       (top ? '<p class="insight">Trong 6 page cơ sở, <b>' + esc(top.name) + '</b> có tương tác cao nhất tháng (' + n(top.interactions) + '). Tổng bài đăng các page trường: <b>' + n(tot.posts) + '</b>, tăng follow <b>' + (tot.growth > 0 ? '+' : '') + n(tot.growth) + '</b>.</p>' : '') + '</div>';
+    // Biểu đồ cột: mỗi chỉ số 1 biểu đồ, thứ tự page giống bảng
+    var signed = function (v) { return (v > 0 ? '+' : '') + n(v); };
+    var charts = [['chFpPosts', 'Bài đăng', 'posts', 'bài đăng', n], ['chFpGrowth', 'Tăng follow', 'growth', 'follow so với cuối tháng trước', signed],
+      ['chFpInter', 'Tổng tương tác', 'interactions', 'tương tác', n], ['chFpFollow', 'Tổng follow hiện có', 'follow', 'follow', n]];
+    var pages = schoolPages.concat(other);
+    if (pages.length) h += '<div class="grid2">' + charts.map(function (c) {
+      return '<div class="card"><h3 class="sub">' + c[1] + '</h3>' +
+        catChart(c[0], pages.map(function (p) { return { name: p.name.replace(' TTĐ', ''), v: Number(p[c[2]]) || 0 }; }), c[3], c[4]) + '</div>';
+    }).join('') + '</div>';
     $('pane-fp').innerHTML = h;
+    charts.forEach(function (c) { bindChart(c[0]); });
   }
 
   /* ---------- Tab 4: Số lũy kế CRM ---------- */
@@ -567,14 +577,15 @@
 
 
   /* ---------- Tab: Chiến dịch 90 ngày ---------- */
-  /** Biểu đồ cột theo hạng mục (1 chỉ số): items = [{name, v}], fmt = cách ghi số trên cột. */
+  /** Biểu đồ cột theo hạng mục (1 chỉ số): items = [{name, v}], fmt = cách ghi số trên cột. Số âm vẽ cột đỏ xuống dưới vạch 0. */
   function catChart(id, items, label, fmt) {
-    var W = 560, H = 260, pb = 30, pt = 26, max = Math.max.apply(null, items.map(function (x) { return x.v; })) || 1;
-    var bw = W / items.length, w = Math.min(48, bw * 0.62), base = H - pb, g = '';
+    var vals = items.map(function (x) { return x.v; }), max = Math.max.apply(null, [0].concat(vals)), min = Math.min.apply(null, [0].concat(vals));
+    var W = 560, H = 260, pb = min < 0 ? 50 : 30, pt = 26, k = (H - pb - pt) / ((max - min) || 1);   // có số âm: chừa chỗ ghi số dưới cột
+    var bw = W / items.length, w = Math.min(48, bw * 0.62), base = pt + max * k || H - pb, g = '';
     items.forEach(function (x, i) {
-      var h = (base - pt) * x.v / max, cx = i * bw + bw / 2, r = Math.min(4, h), l = cx - w / 2, t = base - h;
-      g += '<path d="M' + l + ' ' + base + 'V' + (t + r) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + base + 'z" fill="#2d307f"/>' +
-        '<text x="' + cx + '" y="' + (t - 7) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1d3a">' + fmt(x.v) + '</text>' +
+      var h = Math.abs(x.v) * k, neg = x.v < 0, cx = i * bw + bw / 2, r = Math.min(4, h), l = cx - w / 2, t = neg ? base + h : base - h, q = neg ? -r : r;
+      g += '<path d="M' + l + ' ' + base + 'V' + (t + q) + 'q0 ' + -q + ' ' + r + ' ' + -q + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + q + 'V' + base + 'z" fill="' + (neg ? '#b4232c' : '#2d307f') + '"/>' +
+        '<text x="' + cx + '" y="' + (neg ? t + 16 : t - 7) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1d3a">' + fmt(x.v) + '</text>' +
         '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="#5b6080">' + esc(x.name) + '</text>' +
         '<rect class="hit" data-t="' + esc(x.name + ': ' + fmt(x.v) + ' ' + label) + '" x="' + i * bw + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>';
     });
