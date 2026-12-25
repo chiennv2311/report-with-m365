@@ -151,14 +151,14 @@
       '</b> · đã qua ' + pct(m.day, m.daysInMonth) + ' thời gian tháng · CRM cập nhật ' + esc(m.crmUpdated) +
       (state.builtAt ? ' · trang đọc số lúc ' + hhmm(state.builtAt) : '') +
       (state.bgBusy ? ' <span class="upd"><span class="spin sm"></span>Đang cập nhật số mới…</span>' : '');
-    renderTS(d, R); renderCall(d); renderFP(d); renderLK(d); renderC90(d); renderDocs(d);
+    renderTS(d, R); renderCall(d); renderFP(d); renderLK(d); renderC90(d); renderFAPC(d); renderDocs(d);
     switchTab(state.tab);
   }
   function switchTab(t) {
     state.tab = t;
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
-    ['ts', 'call', 'fp', 'lk', 'c90', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
-    show('meta', t !== 'docs' && t !== 'c90');
+    ['ts', 'call', 'fp', 'lk', 'c90', 'fapc', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
+    show('meta', t !== 'docs' && t !== 'c90' && t !== 'fapc');
     try { history.replaceState(null, '', '#' + t); } catch (e) { }
   }
 
@@ -611,6 +611,25 @@
     bindChart('chC90a'); bindChart('chC90b');
   }
 
+  /* ---------- Tab: FAPC (mỗi trại 1 hàng, máy chủ tự nhận sheet trại mới) ---------- */
+  function renderFAPC(d) {
+    var f = d.fapc, m = d.meta, h = '<h2 class="sec">FAPC – Data theo sản phẩm trại</h2>';
+    if (!f || !f.products.length) {
+      $('pane-fapc').innerHTML = h + '<div class="card"><p class="muted">Chưa đọc được số liệu FAPC. Bấm "Làm mới" để đọc lại từ Sheet.</p></div>';
+      return;
+    }
+    var pos = function (v) { return cell(z(v), v > 0 ? 'pos' : ''); };
+    var row = function (p, cls) { return { cls: cls, cells: [cell(esc(p.name)), pos(p.today), cell(z(p.month)), cell('<b>' + n(p.total) + '</b>')] }; };
+    var rows = f.products.map(function (p) { return row(p); }), tot = addRows(f.products);
+    tot.name = 'Tổng FAPC';
+    if (f.products.length > 1) rows.push(row(tot, 'tot'));
+    $('pane-fapc').innerHTML = h + '<div class="card">' +
+      table(['Sản phẩm trại', 'Data hôm nay<br>' + esc(m.reportDate), 'Data tháng này<br>' + m.month + '/' + m.year, 'Tổng lũy kế'], rows) +
+      '<p class="note">Mỗi dòng đăng ký trong sheet của trại (file Database CRM FAPC) tính là 1 data' +
+      (state.builtAt ? ', đọc lúc ' + hhmm(state.builtAt) : '') + '.' +
+      (tot.noDate ? ' Có ' + n(tot.noDate) + ' data chưa ghi thời gian, chỉ tính vào lũy kế.' : '') + '</p></div>';
+  }
+
   /* ---------- Tab: Tài liệu ---------- */
   var DOC_KIND = { drive: 'Google Drive', onedrive: 'OneDrive', sheet: 'Google Sheets', doc: 'Google Docs', slide: 'Google Slides',
     form: 'Google Forms', video: 'YouTube', canva: 'Canva', web: 'Trang web' };
@@ -660,7 +679,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); window.scrollTo(0, 0); }; });
     $('btnLogout').onclick = function () { logout(false); };
     $('btnRefresh').onclick = function () { loadData(true); };
-    var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk', 'c90', 'docs'].indexOf(h) >= 0) state.tab = h;
+    var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk', 'c90', 'fapc', 'docs'].indexOf(h) >= 0) state.tab = h;
     if (!API || /APPS_SCRIPT/.test(API)) { show('login', true); setMsg('Trang chưa được nối với máy chủ số liệu.'); return; }
     try { state.session = localStorage.getItem(SKEY); } catch (e) { }
     show('login', !state.session);
