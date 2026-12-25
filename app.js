@@ -176,13 +176,13 @@
     return list.map(function (s) {
       var lyD = s.dataLY * R, lyG = s.gdLY * R;
       return { cls: s._cls, cells: [
-        cell(esc(s.name)), cell(z(s.data)), cell(n(s.kpiData)), cell(meter(s.data, s.kpiData, R * 100)), cell(s.kpiDataQC ? n(s.kpiDataQC) : '–'),
+        cell(esc(s.name)), cell(z(s.data)), cell(n(s.kpiData)), cell(meter(s.data, s.kpiData, R * 100)), cell(z(s._dq)), cell(s.kpiDataQC ? n(s.kpiDataQC) : '–'),
         cell(s.dataLY ? n(lyD) : '–'), cell(z(s.gd)), cell(n(s.kpiGD)), cell(meter(s.gd, s.kpiGD, R * 100)),
         cell(s.gdLY ? n(lyG) : '–'), cell(z(s.nhapHoc)), cell(s.kpiNH ? n(s.kpiNH) : '–'), cell(s.kpiNH ? meter(s.nhapHoc, s.kpiNH, R * 100) : '–')
       ] };
     });
   }
-  var KPI_HEAD = ['Cơ sở', 'Data', 'KPI data<br>mọi nguồn', '% KPI', 'KPI<br>data QC', 'Data cùng kỳ*', 'Ghi danh', 'KPI', '% KPI', 'Ghi danh cùng kỳ*', 'Nhập học', 'KPI', '% KPI'];
+  var KPI_HEAD = ['Cơ sở', 'Data', 'KPI data<br>mọi nguồn', '% KPI', 'Data<br>QC', 'KPI<br>data QC', 'Data cùng kỳ*', 'Ghi danh', 'KPI', '% KPI', 'Ghi danh cùng kỳ*', 'Nhập học', 'KPI', '% KPI'];
 
   function ssRows(list) {
     return list.map(function (s) {
@@ -309,7 +309,7 @@
     var mnTot = addRows(mn); mnTot.name = 'Cộng MN'; mnTot._cls = 'tot';
     var mnNames = mn.map(function (s) { return s.name; });
     var lyLabel = 'T' + m.month + '/' + String(m.year - 1).slice(-2);
-    var lyNote = '<p class="note">* Cùng kỳ ước tính = số cả tháng ' + lyLabel + ' × ' + pct(m.day, m.daysInMonth) + ' (tỷ lệ ngày đã qua). % KPI tô xanh khi bằng hoặc vượt tiến độ thời gian.</p>';
+    var lyNote = '<p class="note">* Cùng kỳ ước tính = số cả tháng ' + lyLabel + ' × ' + pct(m.day, m.daysInMonth) + ' (tỷ lệ ngày đã qua). % KPI tô xanh khi bằng hoặc vượt tiến độ thời gian. Data QC = Quảng cáo + Fanpage cơ sở + Fanpage hệ thống.</p>';
     var fc = function (v) { return n(v / R); };
     var h = '';
 
@@ -345,7 +345,7 @@
     [['TH', 'II. Tiểu học'], ['THCS', 'III. Trung học cơ sở']].forEach(function (x) {
       var s = by[x[0]];
       h += '<h2 class="sec">' + x[1] + '</h2>';
-      h += '<div class="card"><h3 class="sub">Chỉ số chính</h3>' + table(KPI_HEAD, kpiRows([s], R).map(function (r) { r.cells[11] = cell('–'); r.cells[12] = cell('–'); return r; })) +
+      h += '<div class="card"><h3 class="sub">Chỉ số chính</h3>' + table(KPI_HEAD, kpiRows([s], R).map(function (r) { r.cells[12] = cell('–'); r.cells[13] = cell('–'); return r; })) +
         table(['Cơ sở', 'Sĩ số cuối tháng trước', 'Sĩ số hiện tại', 'Tăng/giảm', 'Đã đóng tiền'], [{
           cells: [cell(esc(s.name)), cell(n(s.ssPrev)), cell(n(s.ssNow)), cell((s.ssNow - s.ssPrev > 0 ? '+' : '') + n(s.ssNow - s.ssPrev)), cell(n(s.paid))]
         }]) +
