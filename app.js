@@ -174,15 +174,14 @@
   }
   function kpiRows(list, R, opts) {
     return list.map(function (s) {
-      var lyD = s.dataLY * R, lyG = s.gdLY * R;
       return { cls: s._cls, cells: [
         cell(esc(s.name)), cell(z(s.data)), cell(n(s.kpiData)), cell(meter(s.data, s.kpiData, R * 100)), cell(z(s._dq)), cell(s.kpiDataQC ? n(s.kpiDataQC) : '–'),
-        cell(s.dataLY ? n(lyD) : '–'), cell(z(s.gd)), cell(n(s.kpiGD)), cell(meter(s.gd, s.kpiGD, R * 100)),
-        cell(s.gdLY ? n(lyG) : '–'), cell(z(s.nhapHoc)), cell(s.kpiNH ? n(s.kpiNH) : '–'), cell(s.kpiNH ? meter(s.nhapHoc, s.kpiNH, R * 100) : '–')
+        cell(n(s.dataLY)), cell(z(s.gd)), cell(n(s.kpiGD)), cell(meter(s.gd, s.kpiGD, R * 100)),
+        cell(n(s.gdLY)), cell(z(s.nhapHoc)), cell(s.kpiNH ? n(s.kpiNH) : '–'), cell(s.kpiNH ? meter(s.nhapHoc, s.kpiNH, R * 100) : '–')
       ] };
     });
   }
-  var KPI_HEAD = ['Cơ sở', 'Data', 'KPI data<br>mọi nguồn', '% KPI', 'Data<br>QC', 'KPI<br>data QC', 'Data cùng kỳ*', 'Ghi danh', 'KPI', '% KPI', 'Ghi danh cùng kỳ*', 'Nhập học', 'KPI', '% KPI'];
+  var KPI_HEAD = ['Cơ sở', 'Data', 'KPI data<br>mọi nguồn', '% KPI', 'Data<br>QC', 'KPI<br>data QC', 'Data cùng kỳ<br>năm ngoái*', 'Ghi danh', 'KPI', '% KPI', 'Ghi danh cùng kỳ<br>năm ngoái*', 'Nhập học', 'KPI', '% KPI'];
 
   function ssRows(list) {
     return list.map(function (s) {
@@ -309,7 +308,7 @@
     var mnTot = addRows(mn); mnTot.name = 'Cộng MN'; mnTot._cls = 'tot';
     var mnNames = mn.map(function (s) { return s.name; });
     var lyLabel = 'T' + m.month + '/' + String(m.year - 1).slice(-2);
-    var lyNote = '<p class="note">* Cùng kỳ ước tính = số cả tháng ' + lyLabel + ' × ' + pct(m.day, m.daysInMonth) + ' (tỷ lệ ngày đã qua). % KPI tô xanh khi bằng hoặc vượt tiến độ thời gian. Data QC = Quảng cáo + Fanpage cơ sở + Fanpage hệ thống.</p>';
+    var lyNote = '<p class="note">* Cùng kỳ năm ngoái = số thực của cả tháng ' + lyLabel + '. % KPI tô xanh khi bằng hoặc vượt tiến độ thời gian. Data QC = Quảng cáo + Fanpage cơ sở + Fanpage hệ thống.</p>';
     var fc = function (v) { return n(v / R); };
     var h = '';
 
