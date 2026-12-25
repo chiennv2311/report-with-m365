@@ -94,6 +94,8 @@ td.left{text-align:left}
 .chart svg{display:block;width:100%;height:auto}
 .chart .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.1);white-space:nowrap;transform:translate(-50%,-100%);display:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:1000px){.grid3{grid-template-columns:1fr}}
 @media (max-width:860px){.grid2{grid-template-columns:1fr}.top-title{display:none}.calls{grid-template-columns:1fr}}
 @media (max-width:560px){main{padding:12px}.top-user span{display:none}.logo{height:28px}}
 

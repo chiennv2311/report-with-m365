@@ -395,6 +395,13 @@
     var h = '<h2 class="sec">I. Cuộc gọi tháng ' + m.month + '/' + m.year + ' theo cơ sở</h2><div class="card">' +
       table(['Cơ sở', 'Tổng cuộc gọi', 'Thành công', 'Thất bại', 'Tỷ lệ thành công'], rows) +
       '<p class="note">Theo tổng đài CloudFone, tính từ đầu tháng đến nay.</p></div>';
+    // 3 biểu đồ dùng chung một thang đo để so được chiều cao cột với nhau
+    var top = Math.max.apply(null, [0].concat(c.stats.map(function (s) { return Number(s.total) || 0; })));
+    var charts = [['chCallTotal', 'Tổng cuộc gọi', 'total', 'cuộc gọi', '#2d307f'], ['chCallOk', 'Thành công', 'ok', 'cuộc thành công', '#1f7a4d'], ['chCallFail', 'Thất bại', 'fail', 'cuộc thất bại', '#b4232c']];
+    if (c.stats.length) h += '<div class="grid3">' + charts.map(function (x) {
+      return '<div class="card"><h3 class="sub">' + x[1] + ': ' + n(c.total[x[2]]) + '</h3>' +
+        catChart(x[0], c.stats.map(function (s) { return { name: s.name.replace(/^VP \/.*/, 'VP'), v: Number(s[x[2]]) || 0 }; }), x[3], n, { W: 390, max: top, color: x[4] }) + '</div>';
+    }).join('') + '</div><p class="note">VP = VP / chưa phân bổ. Ba biểu đồ dùng chung một thang đo.</p>';
     h += '<h2 class="sec">II. Cuộc gọi tiêu biểu</h2><div class="filters">' +
       '<span class="seg" id="cMonth"><button data-v="this">Tháng này</button><button data-v="prev">Tháng trước</button></span>' +
       '<span class="seg" id="cSort"><button data-v="long">Dài nhất</button><button data-v="new">Mới nhất</button></span>' +
@@ -407,6 +414,7 @@
         b.onclick = function () { state.call[key] = b.getAttribute('data-v'); state.call.show = 10; renderCall(d); };
       });
     };
+    charts.forEach(function (x) { bindChart(x[0]); });
     seg('cMonth', 'month'); seg('cSort', 'sort');
     $('cSchool').value = state.call.school;
     $('cSchool').onchange = function () { state.call.school = this.value; state.call.show = 10; renderCallList(d); };
@@ -577,14 +585,16 @@
 
 
   /* ---------- Tab: Chiến dịch 90 ngày ---------- */
-  /** Biểu đồ cột theo hạng mục (1 chỉ số): items = [{name, v}], fmt = cách ghi số trên cột. Số âm vẽ cột đỏ xuống dưới vạch 0. */
-  function catChart(id, items, label, fmt) {
-    var vals = items.map(function (x) { return x.v; }), max = Math.max.apply(null, [0].concat(vals)), min = Math.min.apply(null, [0].concat(vals));
-    var W = 560, H = 260, pb = min < 0 ? 50 : 30, pt = 26, k = (H - pb - pt) / ((max - min) || 1);   // có số âm: chừa chỗ ghi số dưới cột
+  /** Biểu đồ cột theo hạng mục (1 chỉ số): items = [{name, v}], fmt = cách ghi số trên cột. Số âm vẽ cột đỏ xuống dưới vạch 0.
+   *  opt (không bắt buộc): W = bề rộng khung vẽ, max = mốc cao nhất dùng chung giữa các biểu đồ, color = màu cột. */
+  function catChart(id, items, label, fmt, opt) {
+    opt = opt || {};
+    var vals = items.map(function (x) { return x.v; }), max = Math.max.apply(null, [opt.max || 0].concat(vals)), min = Math.min.apply(null, [0].concat(vals));
+    var W = opt.W || 560, H = 260, pb = min < 0 ? 50 : 30, pt = 26, k = (H - pb - pt) / ((max - min) || 1);   // có số âm: chừa chỗ ghi số dưới cột
     var bw = W / items.length, w = Math.min(48, bw * 0.62), base = pt + max * k || H - pb, g = '';
     items.forEach(function (x, i) {
       var h = Math.abs(x.v) * k, neg = x.v < 0, cx = i * bw + bw / 2, r = Math.min(4, h), l = cx - w / 2, t = neg ? base + h : base - h, q = neg ? -r : r;
-      g += '<path d="M' + l + ' ' + base + 'V' + (t + q) + 'q0 ' + -q + ' ' + r + ' ' + -q + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + q + 'V' + base + 'z" fill="' + (neg ? '#b4232c' : '#2d307f') + '"/>' +
+      g += '<path d="M' + l + ' ' + base + 'V' + (t + q) + 'q0 ' + -q + ' ' + r + ' ' + -q + 'h' + (w - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + q + 'V' + base + 'z" fill="' + (neg ? '#b4232c' : opt.color || '#2d307f') + '"/>' +
         '<text x="' + cx + '" y="' + (neg ? t + 16 : t - 7) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1d3a">' + fmt(x.v) + '</text>' +
         '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="#5b6080">' + esc(x.name) + '</text>' +
         '<rect class="hit" data-t="' + esc(x.name + ': ' + fmt(x.v) + ' ' + label) + '" x="' + i * bw + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>';
