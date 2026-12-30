@@ -135,3 +135,7 @@ table.t td.pos,table.t tr.tot td.pos,table.t tr:hover td.pos,table.t tr.tot:hove
 .lg i{display:inline-block;width:12px;height:12px;border-radius:3px}
 .lg i.dash{width:16px;height:0;border-top:2px dashed #d91d2a;border-radius:0}
 @media (max-width:760px){.ch2{grid-template-columns:1fr}}
+
+/* 3 biểu đồ toàn hệ thống (mục IV) */
+.ch3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+@media (max-width:1000px){.ch3{grid-template-columns:1fr}}
