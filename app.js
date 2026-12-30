@@ -635,7 +635,7 @@
   function renderFAPC(d) {
     var f = d.fapc, m = d.meta, h = '<h2 class="sec">FAPC – Data theo sản phẩm trại</h2>';
     if (!f || !f.products.length) {
-      $('pane-fapc').innerHTML = h + '<div class="card"><p class="muted">Chưa đọc được số liệu FAPC. Bấm "Làm mới" để đọc lại từ Sheet.</p></div>';
+      $('pane-fapc').innerHTML = h + '<div class="card"><p class="muted">Chưa đọc được số liệu FAPC. Bấm "Làm mới" để đọc lại từ Sheet.</p></div>' + fapcSpendHtml(d);
       return;
     }
     var pos = function (v) { return cell(z(v), v > 0 ? 'pos' : ''); };
@@ -647,7 +647,20 @@
       table(['Sản phẩm trại', 'Data hôm nay<br>' + esc(m.reportDate), 'Data tháng này<br>' + m.month + '/' + m.year, 'Tổng lũy kế'], rows) +
       '<p class="note">Mỗi dòng đăng ký trong sheet của trại (file Database CRM FAPC) tính là 1 data' +
       (state.builtAt ? ', đọc lúc ' + hhmm(state.builtAt) : '') + '.' +
-      (tot.noDate ? ' Có ' + n(tot.noDate) + ' data chưa ghi thời gian, chỉ tính vào lũy kế.' : '') + '</p></div>';
+      (tot.noDate ? ' Có ' + n(tot.noDate) + ' data chưa ghi thời gian, chỉ tính vào lũy kế.' : '') + '</p></div>' + fapcSpendHtml(d);
+  }
+  /** Bảng chi phí quảng cáo Meta theo sản phẩm (VNĐ). */
+  function fapcSpendHtml(d) {
+    var s = d.fapcSpend, m = d.meta, h = '<h2 class="sec">FAPC – Chi phí quảng cáo theo sản phẩm</h2><div class="card">';
+    if (!s) return h + '<p class="muted">Chưa có số liệu chi phí quảng cáo.</p></div>';
+    var iso = function (x) { return x.slice(0, 10).split('-').reverse().join('/'); };
+    var vnd = function (v) { return v ? n(v) + ' đ' : '–'; };
+    var row = function (p, cls) { return { cls: cls, cells: [cell(esc(p.name)), cell(vnd(p.month)), cell('<b>' + vnd(p.total) + '</b>')] }; };
+    var rows = s.products.map(function (p) { return row(p); });
+    if (rows.length > 1) rows.push(row({ name: 'Tổng FAPC', month: sum(s.products, function (p) { return p.month; }), total: sum(s.products, function (p) { return p.total; }) }, 'tot'));
+    return h + table(['Sản phẩm trại', 'Chi phí tháng này<br>' + m.month + '/' + m.year, 'Lũy kế từ ' + esc(iso(s.since)) + '<br>đến nay'], rows) +
+      '<p class="note">Chi tiêu quảng cáo Meta (VNĐ), tính theo tên sản phẩm có trong tên chiến dịch, cập nhật lúc ' +
+      esc(s.updated.slice(11) + ' ' + iso(s.updated)) + '.</p></div>';
   }
 
   /* ---------- Tab: Tài liệu ---------- */
