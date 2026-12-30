@@ -296,9 +296,9 @@
     g += '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#b9bedb"/>';
     return '<div class="chart" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + ' so với KPI theo cơ sở">' + g + '</svg><div class="tip"></div></div>';
   }
-  function kpiLegend(what) {
-    return '<div class="lg"><span><i style="background:#2d307f"></i>' + what + ' tháng này</span><span><i style="background:#c9cdea"></i>KPI tháng</span>' +
-      '<span><i class="dash"></i>Mức cần đạt tới hôm nay</span></div>';
+  function kpiLegend(what, short) {
+    return '<div class="lg"><span><i style="background:#2d307f"></i>' + (short ? 'Thực hiện' : what + ' tháng này') + '</span><span><i style="background:#c9cdea"></i>KPI' + (short ? '' : ' tháng') + '</span>' +
+      '<span><i class="dash"></i>' + (short ? 'Cần đạt tới hôm nay' : 'Mức cần đạt tới hôm nay') + '</span></div>';
   }
 
   function renderTS(d, R) {
@@ -389,7 +389,7 @@
       '<div class="ch3">' + [['chSysData', 'Data tháng này', 'Data', 'data', 'data', 'kpiData'],
         ['chSysGD', 'Ghi danh tháng này', 'Ghi danh', 'ghi danh', 'gd', 'kpiGD'],
         ['chSysNH', 'Nhập học tháng này', 'Nhập học', 'nhập học', 'nhapHoc', 'kpiNH']].map(function (c) {
-        return '<div><h4 class="ch-t">' + c[1] + ' toàn hệ thống: ' + n(sysTot[c[4]]) + (sysTot[c[5]] ? ' / KPI ' + n(sysTot[c[5]]) : '') + '</h4>' + kpiLegend(c[2]) +
+        return '<div><h4 class="ch-t">' + c[1] + ' toàn hệ thống: ' + n(sysTot[c[4]]) + (sysTot[c[5]] ? ' / KPI ' + n(sysTot[c[5]]) : '') + '</h4>' + kpiLegend(c[2], true) +
           kpiChart(c[0], all.map(function (s) { return { name: s.name, v: s[c[4]] || 0, k: s[c[5]] || 0 }; }), c[3], R, { W: 440, two: true }) + '</div>';
       }).join('') + '</div>' +
       (all.some(function (s) { return !s.kpiNH; }) ? '<p class="note">Cơ sở không có cột KPI nhạt ở biểu đồ nhập học là cơ sở chưa có KPI nhập học trong tháng.</p>' : '') + '</div>';
