@@ -269,7 +269,7 @@
   /** Biểu đồ cột đôi: thực hiện (đậm) cạnh KPI (nhạt) cho từng cơ sở, kèm vạch tiến độ cần đạt theo ngày. */
   function kpiChart(id, items, label, R, o) {
     o = o || {};   // o.W: bề rộng khung vẽ; o.two: tên cơ sở và % KPI xuống 2 dòng (khi nhiều cột)
-    var W = o.W || 560, H = 270, pb = o.two ? 46 : 30, pt = 34, base = H - pb, g = '';
+    var W = o.W || 560, H = o.H || 270, pb = o.two ? 46 : 30, pt = 34, base = H - pb, g = '';
     var max = Math.max.apply(null, items.map(function (x) { return Math.max(x.v, x.k); })) || 1;
     var bw = W / items.length, w = Math.min(40, bw * 0.3), gap = 6, sc = function (v) { return (base - pt) * v / max; };
     var bar = function (l, v, fill) {
@@ -385,14 +385,18 @@
       '<p class="insight">Toàn hệ thống: data <b>' + n(sysTot.data) + '/' + n(sysTot.kpiData) + '</b> (' + pct(sysTot.data, sysTot.kpiData) + '), dự báo cuối tháng khoảng <b>' + fc(sysTot.data) +
       '</b>; ghi danh <b>' + n(sysTot.gd) + '/' + n(sysTot.kpiGD) + '</b> (' + pct(sysTot.gd, sysTot.kpiGD) + '); sĩ số <b>' + n(sysTot.ssNow) + '</b> (' + ((sysTot.ssNow - sysTot.ssPrev) > 0 ? '+' : '') + n(sysTot.ssNow - sysTot.ssPrev) +
       ' so với cuối tháng trước); chi quảng cáo tuyển sinh <b>' + money(sysTot.cost) + 'đ</b> chưa VAT.</p>' +
-      '<p class="note">Dự báo cuối tháng = số hiện tại / tỷ lệ ngày đã qua. Chi QC là quảng cáo tuyển sinh, không gồm chiến dịch định vị.</p>' +
-      '<div class="ch3">' + [['chSysData', 'Data tháng này', 'Data', 'data', 'data', 'kpiData'],
-        ['chSysGD', 'Ghi danh tháng này', 'Ghi danh', 'ghi danh', 'gd', 'kpiGD'],
-        ['chSysNH', 'Nhập học tháng này', 'Nhập học', 'nhập học', 'nhapHoc', 'kpiNH']].map(function (c) {
-        return '<div><h4 class="ch-t">' + c[1] + ' toàn hệ thống: ' + n(sysTot[c[4]]) + (sysTot[c[5]] ? ' / KPI ' + n(sysTot[c[5]]) : '') + '</h4>' + kpiLegend(c[2], true) +
-          kpiChart(c[0], all.map(function (s) { return { name: s.name, v: s[c[4]] || 0, k: s[c[5]] || 0 }; }), c[3], R, { W: 440, two: true }) + '</div>';
-      }).join('') + '</div>' +
-      (all.some(function (s) { return !s.kpiNH; }) ? '<p class="note">Cơ sở không có cột KPI nhạt ở biểu đồ nhập học là cơ sở chưa có KPI nhập học trong tháng.</p>' : '') + '</div>';
+      '<p class="note">Dự báo cuối tháng = số hiện tại / tỷ lệ ngày đã qua. Chi QC là quảng cáo tuyển sinh, không gồm chiến dịch định vị.</p></div>';
+    // 3 khối biểu đồ riêng, mỗi khối đứng độc lập để chụp gửi nhóm
+    var when = 'Tháng ' + m.month + '/' + m.year + ', tính đến ' + esc(m.reportDate) + ' (đã qua ' + pct(m.day, m.daysInMonth) + ' thời gian tháng)';
+    [['chSysData', 'Data tháng này toàn hệ thống', 'Data', 'data', 'data', 'kpiData', ''],
+     ['chSysGD', 'Ghi danh tháng này toàn hệ thống', 'Ghi danh', 'ghi danh', 'gd', 'kpiGD', ''],
+     ['chSysNH', 'Nhập học tháng này toàn hệ thống', 'Nhập học', 'nhập học', 'nhapHoc', 'kpiNH',
+       all.some(function (s) { return !s.kpiNH; }) ? 'Cơ sở không có cột KPI là cơ sở chưa có KPI nhập học trong tháng.' : '']].forEach(function (c) {
+      h += '<div class="card ch-card"><h3 class="sub">' + c[1] + ': <b>' + n(sysTot[c[4]]) + '</b>' + (sysTot[c[5]] ? ' / KPI ' + n(sysTot[c[5]]) + ' (' + pct(sysTot[c[4]], sysTot[c[5]]) + ')' : '') + '</h3>' +
+        '<p class="ch-when">' + when + '</p>' + kpiLegend(c[2]) +
+        kpiChart(c[0], all.map(function (s) { return { name: s.name, v: s[c[4]] || 0, k: s[c[5]] || 0 }; }), c[3], R, { W: 900, H: 300, two: true }) +
+        '<p class="note">Cột xanh đậm là số thực hiện, cột nhạt là KPI tháng, vạch đỏ đứt là mức cần đạt tới hôm nay (KPI × tỷ lệ ngày đã qua). % dưới tên cơ sở: xanh là theo kịp tiến độ, đỏ là đang chậm.' + (c[6] ? ' ' + c[6] : '') + '</p></div>';
+    });
     $('pane-ts').innerHTML = h;
     ['chMnData', 'chMnGD', 'chSysData', 'chSysGD', 'chSysNH'].forEach(bindChart);
   }
