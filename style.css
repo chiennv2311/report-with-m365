@@ -144,3 +144,22 @@ table.t td.pos,table.t tr.tot td.pos,table.t tr:hover td.pos,table.t tr.tot:hove
 .ch-card .sub b{color:var(--navy)}
 .ch-when{margin:-4px 0 8px;font-size:13px;color:var(--muted)}
 .ch-card .chart{max-width:1100px;margin:0 auto}
+
+/* Mục lục ghim bên trái */
+#pane-ts h2.sec,#pane-ts h3.sub{scroll-margin-top:112px}
+.toc{position:fixed;top:112px;left:calc((100vw - 1280px) / 2 - 236px);width:226px;max-height:calc(100vh - 132px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 6px 10px 10px;z-index:4;box-shadow:0 4px 16px rgba(45,48,127,.06);font-size:13px}
+.toc-h{font-weight:800;color:var(--navy);text-transform:uppercase;font-size:12px;letter-spacing:.4px;padding:2px 6px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li a{display:block;padding:5px 8px;border-radius:6px;color:var(--text);text-decoration:none;line-height:1.3;border-left:3px solid transparent}
+.toc li.l1 a{font-weight:700;color:var(--navy);margin-top:4px}
+.toc li.l2 a{padding-left:18px;color:var(--muted)}
+.toc li a:hover{background:var(--navy-l)}
+.toc li a.on{background:var(--navy-l);border-left-color:var(--red);color:var(--navy);font-weight:700}
+.toc li.par a{color:var(--red)}
+.toc-btn{display:none}
+@media (max-width:1759px){
+  .toc{display:none;left:12px;top:auto;bottom:66px;max-height:calc(100vh - 190px);width:250px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:20}
+  .toc.open{display:block}
+  .toc-btn{display:inline-flex;position:fixed;left:12px;bottom:16px;z-index:20;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--navy);color:#fff;font:inherit;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(45,48,127,.35);cursor:pointer}
+  .toc-btn[hidden]{display:none}
+}

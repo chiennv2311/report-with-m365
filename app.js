@@ -159,8 +159,56 @@
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
     ['ts', 'call', 'fp', 'lk', 'c90', 'fapc', 'docs'].forEach(function (k) { show('pane-' + k, k === t); });
     show('meta', t !== 'docs' && t !== 'c90' && t !== 'fapc');
+    showToc(t === 'ts');
     try { history.replaceState(null, '', '#' + t); } catch (e) { }
   }
+
+  /* ---------- Mục lục ghim bên trái (tab Báo cáo tuyển sinh) ---------- */
+  var tocItems = [];
+  function buildToc() {
+    var pane = $('pane-ts'), nav = $('toc'), h = '<div class="toc-h">Mục lục</div><ul>';
+    tocItems = [];
+    Array.prototype.forEach.call(pane.querySelectorAll('h2.sec, h3.sub'), function (el, i) {
+      el.id = 'muc-' + i;
+      var lvl = el.tagName === 'H2' ? 1 : 2;
+      var label = el.textContent.split(':')[0].replace(/\s*\(.*\)\s*$/, '').trim();
+      tocItems.push(el);
+      h += '<li class="l' + lvl + '"><a href="#' + el.id + '" data-i="' + (tocItems.length - 1) + '">' + esc(label) + '</a></li>';
+    });
+    nav.innerHTML = h + '</ul>';
+    Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
+      a.onclick = function (e) {
+        e.preventDefault();
+        var el = tocItems[+a.getAttribute('data-i')];
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.innerWidth < 1760) setTocOpen(false);
+      };
+    });
+    markToc();
+  }
+  function setTocOpen(on) { $('toc').classList.toggle('open', on); $('tocBtn').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function showToc(on) { show('toc', on && tocItems.length > 0); show('tocBtn', on && tocItems.length > 0); if (!on) setTocOpen(false); if (on) markToc(); }
+  function markToc() {
+    if (!tocItems.length || $('pane-ts').hidden) return;
+    var cur = 0;
+    for (var i = 0; i < tocItems.length; i++) { if (tocItems[i].getBoundingClientRect().top < 140) cur = i; else break; }
+    var links = $('toc').querySelectorAll('a'), act = null;
+    Array.prototype.forEach.call(links, function (a, i) { var on = i === cur; a.classList.toggle('on', on); if (on) act = a; });
+    // mục cha của mục đang xem cũng được tô
+    var lis = $('toc').querySelectorAll('li');
+    Array.prototype.forEach.call(lis, function (li) { li.classList.remove('par'); });
+    for (var j = cur; j >= 0; j--) { if (lis[j] && lis[j].classList.contains('l1')) { lis[j].classList.add('par'); break; } }
+    if (act && $('toc').scrollHeight > $('toc').clientHeight) {
+      var r = act.getBoundingClientRect(), nr = $('toc').getBoundingClientRect();
+      if (r.top < nr.top + 30 || r.bottom > nr.bottom - 10) act.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  var tocTick = false;
+  window.addEventListener('scroll', function () {
+    if (tocTick) return; tocTick = true;
+    (window.requestAnimationFrame || setTimeout)(function () { tocTick = false; markToc(); });
+  }, { passive: true });
+
 
   /* ---------- Tab 1: Báo cáo tuyển sinh ---------- */
   var CARE = ['Mới', 'Tiềm năng', 'Cần theo tiếp', 'Cần ưu tiên'];
@@ -398,6 +446,7 @@
         '<p class="note">Cột xanh đậm là số thực hiện, cột nhạt là KPI tháng, vạch đỏ đứt là mức cần đạt tới hôm nay (KPI × tỷ lệ ngày đã qua). % dưới tên cơ sở: xanh là theo kịp tiến độ, đỏ là đang chậm.' + (c[6] ? ' ' + c[6] : '') + '</p></div>';
     });
     $('pane-ts').innerHTML = h;
+    buildToc();
     ['chMnData', 'chMnGD', 'chSysData', 'chSysGD', 'chSysNH'].forEach(bindChart);
   }
 
@@ -725,6 +774,7 @@
   function boot() {
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { switchTab(b.getAttribute('data-tab')); window.scrollTo(0, 0); }; });
     $('btnLogout').onclick = function () { logout(false); };
+    $('tocBtn').onclick = function () { setTocOpen(!$('toc').classList.contains('open')); };
     $('btnRefresh').onclick = function () { loadData(true); };
     var h = (location.hash || '').replace('#', ''); if (['ts', 'call', 'fp', 'lk', 'c90', 'fapc', 'docs'].indexOf(h) >= 0) state.tab = h;
     if (!API || /APPS_SCRIPT/.test(API)) { show('login', true); setMsg('Trang chưa được nối với máy chủ số liệu.'); return; }
